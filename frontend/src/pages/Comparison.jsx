@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../lib/firebase';
@@ -864,7 +865,7 @@ export default function Comparison() {
           )}
         </div>
       </div>
-      {isPrinting && (
+      {isPrinting && createPortal(
         <FormTemplatePrintDocument
           template={
             printTemplateFormat('comparison', combinedCurrentCircumstance) === 'form20'
@@ -885,7 +886,8 @@ export default function Comparison() {
           parentNames={parentNames}
           children={children}
           comparisonMode
-        />
+        />,
+        document.body,
       )}
       <NextStepsModal
         isOpen={showNextSteps}
