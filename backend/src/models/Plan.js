@@ -79,6 +79,10 @@ const planSchema = new mongoose.Schema(
     min: 0,
     max: 120
   },
+  parentBirthday: {
+    type: String,
+    default: ''
+  },
   streetAddress: {
     type: String,
     default: ''

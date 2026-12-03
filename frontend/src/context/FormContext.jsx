@@ -13,6 +13,7 @@ const initialState = {
     secondParentLastName: '',
     phone: '',
     age: '',
+    birthday: '',
     streetAddress: '',
     addressLine2: '',
     city: '',

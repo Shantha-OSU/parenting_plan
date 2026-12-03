@@ -326,6 +326,7 @@ router.post('/:planId/information', verifyToken, async (req, res) => {
       parentFName,
       parentLName,
       parentAge,
+      parentBirthday,
       phone,
       streetAddress,
       addressLine2,
@@ -341,6 +342,9 @@ router.post('/:planId/information', verifyToken, async (req, res) => {
     plan.parentFName = parentFName;
     plan.parentLName = parentLName;
     plan.parentAge = parentAge;
+    if (parentBirthday !== undefined) {
+      plan.parentBirthday = parentBirthday;
+    }
     plan.phoneNumber = phone;
     plan.streetAddress = streetAddress;
     plan.addressLine2 = addressLine2;

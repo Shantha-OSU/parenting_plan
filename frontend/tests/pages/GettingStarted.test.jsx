@@ -1,4 +1,4 @@
-import { screen, fireEvent } from '@testing-library/react'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import GettingStarted from '../../src/pages/GettingStarted'
@@ -32,6 +32,7 @@ const fillValidForm = async () => {
   await selectSafetyOption('collaborative')
   await userEvent.type(document.querySelector('#firstParentFirstName'), 'Jane')
   await userEvent.type(document.querySelector('#firstParentLastName'), 'Doe')
+  fireEvent.change(document.querySelector('#firstParent-dateOfBirth'), { target: { value: '1980-06-15' } })
   await userEvent.type(document.querySelector('#firstParentPhone'), '555-555-5555')
   await userEvent.type(document.querySelector('#firstParentAddress'), '123 Main St, Columbus, OH 43215')
   await userEvent.click(document.querySelector('input[name="currentCircumstance"][value="married_seeking_custody"]'))
@@ -363,7 +364,7 @@ describe('GettingStarted', () => {
 
   it('renders the Date of Birth field for the first child', () => {
     renderWithRouter(<GettingStarted />)
-    expect(screen.getByLabelText(/Date of Birth/i)).toBeInTheDocument()
+    expect(document.querySelector('#child-1-dateOfBirth')).toBeInTheDocument()
   })
 
   it('renders child classification checkboxes', () => {
@@ -412,7 +413,7 @@ describe('GettingStarted', () => {
 
   it('updates child date of birth', () => {
     renderWithRouter(<GettingStarted />)
-    const dateInput = screen.getByLabelText(/Date of Birth/i)
+    const dateInput = document.querySelector('#child-1-dateOfBirth')
     fireEvent.change(dateInput, { target: { value: '2015-06-15' } })
     expect(dateInput).toHaveValue('2015-06-15')
   })
@@ -785,5 +786,62 @@ describe('GettingStarted', () => {
     unmount()
     renderWithRouter(<GettingStarted />)
     expect(document.querySelector('#firstParentFirstName')).toHaveValue('Jane')
+  })
+
+  it('calculates parent age from date of birth and restores both after returning to the page', async () => {
+    const today = new Date()
+    const birthday = `${today.getFullYear() - 30}-01-01`
+    const { unmount } = renderWithRouter(<GettingStarted />)
+
+    fireEvent.change(document.querySelector('#firstParent-dateOfBirth'), {
+      target: { value: birthday },
+    })
+    expect(document.querySelector('#firstParentAge')).toHaveValue('30 years')
+    unmount()
+
+    renderWithRouter(<GettingStarted />)
+    expect(document.querySelector('#firstParent-dateOfBirth')).toHaveValue(birthday)
+    expect(document.querySelector('#firstParentAge')).toHaveValue('30 years')
+  })
+
+  it('loads a saved parent date of birth and recalculates the age', async () => {
+    const today = new Date()
+    const birthday = `${today.getFullYear() - 30}-01-01`
+    localStorage.setItem('sharedCareForm', JSON.stringify({
+      plan: { _id: 'plan-with-parent-birthday', parentAge: 29, parentBirthday: birthday },
+    }))
+
+    renderWithRouter(<GettingStarted />)
+
+    expect(await screen.findByDisplayValue(birthday)).toBeInTheDocument()
+    expect(document.querySelector('#firstParentAge')).toHaveValue('30 years')
+  })
+
+  it('keeps an existing saved age usable when a legacy plan has no date of birth', async () => {
+    localStorage.setItem('sharedCareForm', JSON.stringify({
+      plan: { _id: 'legacy-plan', parentAge: 35 },
+    }))
+
+    renderWithRouter(<GettingStarted />)
+
+    await waitFor(() => {
+      expect(document.querySelector('#firstParentAge')).toHaveValue('35')
+    })
+    expect(document.querySelector('#firstParent-dateOfBirth')).not.toBeRequired()
+    await userEvent.click(screen.getByRole('button', { name: /next/i }))
+    expect(screen.queryByText('Enter your date of birth.')).not.toBeInTheDocument()
+  })
+
+  it('rejects a future parent date of birth', async () => {
+    renderWithRouter(<GettingStarted />)
+    const futureBirthday = `${new Date().getFullYear() + 1}-01-01`
+
+    fireEvent.change(document.querySelector('#firstParent-dateOfBirth'), {
+      target: { value: futureBirthday },
+    })
+    await userEvent.click(screen.getByRole('button', { name: /next/i }))
+
+    expect(await screen.findByText('Enter a valid date of birth.')).toBeInTheDocument()
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 })

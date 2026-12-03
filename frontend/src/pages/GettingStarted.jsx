@@ -111,12 +111,21 @@ function getAgeFromBirthday(birthday) {
   };
 }
 
+function isValidAge(value) {
+  const age = Number(value);
+  return String(value ?? '').trim() !== '' &&
+    Number.isInteger(age) &&
+    age > 0 &&
+    age <= 120;
+}
+
 export default function GettingStarted() {
   const navigate = useNavigate();
   const { state, dispatch } = useForm();
   const { setOnNext, setOnBack } = useNavigation();
 
   const formData = state.parents ?? { name: '', secondParentName: '', errors: {} };
+  const hasLegacyParentAge = !formData.birthday && isValidAge(formData.age);
   const plan = state.plan ?? {};
   const aggregateData = plan.aggregateData ?? {};
   const collaborationMode = plan.collaborationMode ?? '';
@@ -228,7 +237,8 @@ export default function GettingStarted() {
       payload: {
         firstName: plan.parentFName ?? '',
         lastName: plan.parentLName ?? '',
-        age: plan.parentAge ?? '',
+        birthday: plan.parentBirthday ?? '',
+        age: getAgeFromBirthday(plan.parentBirthday)?.years ?? plan.parentAge ?? '',
         phone: plan.phoneNumber ?? plan.phone ?? '',
         streetAddress: plan.streetAddress ?? '',
         addressLine2: plan.addressLine2 ?? '',
@@ -267,6 +277,23 @@ export default function GettingStarted() {
     if (section === 'plan' && field === 'currentCircumstance') setCurrentCircumstanceError('');
     if (section === 'plan' && field === 'caseFilingStatus') setCaseFilingError('');
     if (section === 'plan' && field === 'residentialParent') setResidentialParentError('');
+  };
+
+  const handleParentBirthdayChange = (birthday) => {
+    const calculatedAge = getAgeFromBirthday(birthday);
+    dispatch({
+      type: 'UPDATE_SECTION',
+      section: 'parents',
+      payload: {
+        birthday,
+        age: calculatedAge?.years ?? '',
+        errors: {
+          ...errors,
+          birthday: '',
+          age: '',
+        },
+      },
+    });
   };
 
   const handleCourtOrderChange = (value) => {
@@ -403,11 +430,13 @@ const handleChildChange = (childKey, field) => (value) => {
     requiredParentFields.forEach(([field, message]) => {
       if (!String(formData[field] ?? '').trim()) parentErrors[field] = message;
     });
-    const parentAge = Number(formData.age);
-    if (
-      String(formData.age ?? '').trim() &&
-      (!Number.isInteger(parentAge) || parentAge <= 0 || parentAge > 120)
-    ) {
+    const parentBirthdayAge = getAgeFromBirthday(formData.birthday);
+    if (!formData.birthday) {
+      if (!hasLegacyParentAge) parentErrors.birthday = 'Enter your date of birth.';
+    } else if (!parentBirthdayAge || parentBirthdayAge.years <= 0 || parentBirthdayAge.years > 120) {
+      parentErrors.birthday = 'Enter a valid date of birth.';
+    }
+    if (String(formData.age ?? '').trim() && !isValidAge(formData.age)) {
       parentErrors.age = 'Enter a valid age.';
     }
     dispatch({
@@ -547,17 +576,19 @@ const handleChildChange = (childKey, field) => (value) => {
                   <TextInput
                     id="firstParentAge"
                     type="text"
-                    inputMode="numeric"
-                    value={formData.age ?? ''}
-                    onChange={(value) => {
-                      if (/^\d*$/.test(value)) {
-                        handleFormChange('parents', 'age')(value);
-                      }
-                    }}
-                    error={errors.age}
-                    placeholder="Enter your age"
+                    value={getAgeFromBirthday(formData.birthday)?.display ?? (formData.birthday ? '' : formData.age ?? '')}
+                    placeholder="Calculated from date of birth"
                     label="Age"
-                    required
+                    disabled
+                  />
+                  <DatePicker
+                    id="firstParent-dateOfBirth"
+                    label="Date of Birth"
+                    value={formData.birthday ?? ''}
+                    onChange={handleParentBirthdayChange}
+                    required={!hasLegacyParentAge}
+                    max={new Date().toISOString().split('T')[0]}
+                    error={errors.birthday}
                   />
 
                   <TextInput

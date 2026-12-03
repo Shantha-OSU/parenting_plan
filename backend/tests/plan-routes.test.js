@@ -513,6 +513,8 @@ test('POST /api/plan/:planId/information saves parent contact information', asyn
   const payload = {
     parentFName: 'Sam',
     parentLName: 'Parent',
+    parentAge: 46,
+    parentBirthday: '1980-06-15',
     phone: '614-555-0101',
     streetAddress: '123 Main St',
     addressLine2: 'Apartment 2',
@@ -531,6 +533,8 @@ test('POST /api/plan/:planId/information saves parent contact information', asyn
   assert.equal(plan.phoneNumber, payload.phone);
   assert.equal(plan.parentFName, payload.parentFName);
   assert.equal(plan.parentLName, payload.parentLName);
+  assert.equal(plan.parentAge, payload.parentAge);
+  assert.equal(plan.parentBirthday, payload.parentBirthday);
   assert.equal(plan.streetAddress, payload.streetAddress);
   assert.equal(plan.addressLine2, payload.addressLine2);
   assert.equal(plan.city, payload.city);
