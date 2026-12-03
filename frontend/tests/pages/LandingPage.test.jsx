@@ -52,7 +52,7 @@ describe('LandingPage', () => {
   it('displays main headings and logo', () => {
     renderWithRouter(<LandingPage />)
     expect(screen.getByText(/Create Your/i)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /Parenting Plan/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Parenting Plan/i })).toBeInTheDocument()
     expect(screen.getByAltText('ShareCare')).toBeInTheDocument()
   })
 
@@ -69,7 +69,12 @@ describe('LandingPage', () => {
 
   it('displays value props', () => {
     renderWithRouter(<LandingPage />)
-    expect(screen.getByText('Court Ready Format')).toBeInTheDocument()
+    expect(screen.getByText('Your Parenting Plan, Made Simpler')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "We provide a guided, personalized questionnaire that helps you complete Ohio's standard court forms. Saving time, reducing confusion, and ensuring important parenting considerations aren't overlooked."
+      )
+    ).toBeInTheDocument()
     expect(screen.getByText('Free & Accessible')).toBeInTheDocument()
   })
 
