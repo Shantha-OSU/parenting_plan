@@ -2,6 +2,8 @@
 
 Node.js + Express + MongoDB backend.
 
+For production deployment, see [DEPLOYMENT_TRANSITION.md](./DEPLOYMENT_TRANSITION.md).
+
 ## Setup
 
 ### Prerequisites

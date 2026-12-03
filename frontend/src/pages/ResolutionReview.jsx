@@ -4,6 +4,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { buildApiUrl } from '../lib/apiClient';
 import { CUSTOM_COMPARISON_QUESTIONS } from '../lib/comparisonQuestionDefinitions';
+import { answerText } from './FormDesigner';
 import { ScheduleAnswer } from './Comparison';
 import { CheckCircle, Flag, AlertTriangle, ArrowLeft } from 'lucide-react';
 import './ResolutionReview.css';
@@ -82,6 +83,14 @@ export default function ResolutionReview() {
 
   const formatAnswer = (val, questionKey, answerOwner) => {
     if (val === null || val === undefined) return 'Not answered';
+    if (questionKey === 'taxExemptions.childAnswers') {
+      return answerText(
+        val,
+        { ...CUSTOM_COMPARISON_QUESTIONS[questionKey], childAnswers: true },
+        answerOwner,
+        true,
+      );
+    }
     if (Array.isArray(val)) return val.map((value) => formatAnswer(value, questionKey, answerOwner)).join(', ');
     if (['meOnly', 'parent1'].includes(val)) return answerOwner === 'parent1' ? 'Just me' : 'Just my co-parent';
     if (['coParentOnly', 'parent2'].includes(val)) return answerOwner === 'parent1' ? 'Just my co-parent' : 'Just me';
